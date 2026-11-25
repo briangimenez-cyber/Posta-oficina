@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POSTA. Redacción IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{--red:#FF0336;--black:#06090D;--blue:#0B42FF;--blue2:#537CFC;--mag:#EB0680;--panel:#0e131b;--line:#1d2531;--muted:#8b95a7}
+*{box-sizing:border-box}html,body{margin:0;background:var(--black);color:#fff;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.brand{display:flex;align-items:baseline;gap:10px}.logo{font-family:"Archivo Black";font-size:26px;line-height:1}.logo b{color:var(--red)}
+.sub{font-family:"Archivo Black";font-size:13px;letter-spacing:1px;text-transform:uppercase}.sub span{background:var(--blue);padding:1px 6px}
+.pill{font-family:Silkscreen,monospace;font-size:10px;border:1px solid var(--line);padding:3px 7px;border-radius:3px;color:var(--muted)}
+.live{display:inline-flex;align-items:center;gap:6px;color:#fff}.dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:b 1.2s infinite}@keyframes b{50%{opacity:.25}}
+.controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-family:Silkscreen,monospace;font-size:11px;background:var(--panel);color:#fff;border:1px solid var(--line);padding:7px 10px;border-radius:4px;cursor:pointer}.btn.on{background:var(--blue);border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:900px){.grid{grid-template-columns:1.4fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.card h2{font-family:"Archivo Black";font-size:13px;letter-spacing:.6px;text-transform:uppercase;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2 small{font-family:Silkscreen,monospace;font-weight:400;font-size:10px;color:var(--muted);letter-spacing:0}
+.stage{position:relative;width:100%;aspect-ratio:256/226;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#000}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.tag{position:absolute;transform:translate(-50%,0);font-family:Silkscreen,monospace;font-size:clamp(6px,1.55vw,10px);white-space:nowrap;padding:0 3px;background:rgba(6,9,13,.85);border-radius:2px;pointer-events:none}
+.tag.sign{background:none;font-family:"Archivo Black";font-size:clamp(7px,1.9vw,12px);transform:translate(-50%,-50%)}
+.tag.tray{color:var(--red)}
+.now{margin-top:10px;font-size:14px;line-height:1.35;min-height:58px;border-left:3px solid var(--red);padding:6px 10px;background:#0a0f16;border-radius:0 6px 6px 0}
+.now .h{font-family:Silkscreen,monospace;font-size:10px;color:var(--muted);margin-bottom:3px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.stat{background:#0a0f16;border:1px solid var(--line);border-radius:6px;padding:8px;text-align:center}.stat b{display:block;font-family:"Archivo Black";font-size:20px}.stat span{font-size:11px;color:var(--muted)}
+.agents{display:grid;grid-template-columns:1fr;gap:5px}@media(min-width:520px){.agents{grid-template-columns:1fr 1fr}}
+.ag{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:7px;background:#0a0f16}
+.sw{width:10px;height:10px;margin-top:3px;flex:none;border-radius:2px}
+.ag .n{font-family:"Archivo Black";font-size:11px;text-transform:uppercase;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.st{font-family:Silkscreen,monospace;font-size:9px;padding:1px 5px;border-radius:2px;font-weight:400}
+.st.idle{background:#1f2937;color:#9ca3af}.st.work{background:var(--blue)}.st.done{background:#14532d;color:#86efac}.st.error{background:var(--red)}.st.wait{background:#78350f;color:#fde68a}
+.ag .k{font-size:11.5px;margin-top:2px;line-height:1.3;color:#cbd5e1}
+.log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.45;max-height:300px;overflow:auto;color:#cbd5e1}
+.log div{border-bottom:1px dashed #18202b;padding:3px 0}.log time{color:var(--red);margin-right:6px}
+.note{font-size:12px;color:var(--muted);margin:8px 2px 0;line-height:1.4}
+.stack{display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo">POSTA<b>.</b></div><div class="sub"><span>Redacción IA</span></div></div>
+  <div class="controls">
+    <span class="pill live"><span class="dot"></span><span id="clock">--</span></span>
+    <button class="btn" id="pause">Pausa</button>
+    <button class="btn on" data-sp="1">1x</button><button class="btn" data-sp="3">3x</button><button class="btn" data-sp="8">8x</button>
+    <button class="btn" id="restart">Desde el inicio</button>
+  </div>
+</header>
+<div class="grid">
+  <div class="stack">
+    <div class="card">
+      <h2>La oficina <small id="rango"></small></h2>
+      <div class="stage" id="stage"><canvas id="cv" width="256" height="226"></canvas></div>
+      <div class="now" id="now"><div class="h">AHORA</div>Abriendo la redacción…</div>
+      <div class="stats">
+        <div class="stat"><b id="sPub">0</b><span>notas publicadas</span></div>
+        <div class="stat"><b id="sEv">0</b><span>movimientos</span></div>
+        <div class="stat"><b id="sBack">0</b><span>devoluciones</span></div>
+      </div>
+      <p class="note">Repetición de la actividad real de los agentes, tomada del registro de la redacción. Cada movimiento es algo que un agente hizo de verdad: redactar, corregir, verificar, devolver o cargar una nota en el sitio.</p>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card"><h2>Agentes <small>último movimiento</small></h2><div class="agents" id="agents"></div></div>
+    <div class="card"><h2>Registro</h2><div class="log" id="log"></div></div>
+  </div>
+</div>
+</div>
+<script>
+const DATOS = {"eventos": [], "publicadas": 48, "desde": "", "hasta": ""};
+window.EN_VIVO = true;
+(() => {
+const W=256,H=226, cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const px=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
+const cols=[10,72,134,196], rows=[60,106,152,198];
+const AG=[
+ ['editor-servicios','Ed. Servicios','ED.SERV','#537CFC',0,0],['periodista-transporte','Transporte','TRANSP.','#60a5fa',1,0],['periodista-tramites','Trámites','TRÁMITES','#f2c94c',2,0],['periodista-clima-alertas','Clima y alertas','CLIMA','#2dd4bf',3,0],
+ ['editor-deportes','Ed. Deportes','ED.DEP','#22c55e',0,1],['periodista-futbol','Fútbol','FÚTBOL','#facc15',1,1],['periodista-esports','Esports','ESPORTS','#a855f7',2,1],['periodista-ultimo-momento','Último momento','URGENTE','#FF0336',3,1],
+ ['verificador-datos','Verificador','VERIF.','#f97316',0,2],['revisor-pluralidad-legal','Pluralidad y legal','PLURAL.','#EB0680',1,2],['editor-general','Editor general','ED.GRAL','#e5e7eb',2,2],['jefe','Jefe de redacción','JEFE','#94a3b8',3,2],
+ ['editor-politica','Ed. Política','ED.POL','#0B42FF',0,3],['politica','Periodistas de Política','POLÍTICA','#60a5fa',1,3],['periodista-aire','Periodista de aire','AIRE','#FF0336',2,3],['redes','Equipo de Redes','REDES','#EB0680',3,3]
+].map(([id,name,tag,shirt,c,r],i)=>({id,name,tag,shirt,x:cols[c],y:rows[r],seed:i*1.3,state:'idle',timer:0,task:'Sin movimientos todavía',idle:0,
+  hair:['#2b1a10','#111','#7a4a22','#1e1b4b','#5b3a1e','#6b7280'][i%6],skin:['#e8b48a','#c98d62','#f1c7a0','#d9a27a','#efc29b','#e0ac83'][i%6]}));
+const byId=Object.fromEntries(AG.map(a=>[a.id,a]));
+const ALIAS={'periodista-oficialismo':'politica','periodista-oposicion':'politica','periodista-gobernadores':'politica','periodista-intendentes':'politica','editor-redes':'redes','estratega-redes':'redes','editor-video-redes':'redes','community-manager':'redes','analista-tendencias':'jefe','jefe-redaccion':'jefe'};
+const agentOf=id=>byId[ALIAS[id]||id];
+const TRAY={x:244,y:92}, TV={x:128,y:14};
+const SIGUE={'periodista-transporte':'editor-servicios','periodista-tramites':'editor-servicios','periodista-clima-alertas':'editor-servicios',
+ 'periodista-futbol':'editor-deportes','periodista-esports':'editor-deportes','periodista-ultimo-momento':'verificador-datos',
+ 'editor-servicios':'verificador-datos','editor-deportes':'verificador-datos','verificador-datos':'revisor-pluralidad-legal',
+ 'revisor-pluralidad-legal':'editor-general','editor-general':'jefe','jefe':'tray','politica':'editor-politica','editor-politica':'verificador-datos','periodista-aire':'verificador-datos'};
+const pt=id=>id==='tray'?TRAY:id==='tv'?TV:{x:byId[id].x+18,y:byId[id].y-4};
+const VIVO=!!window.EN_VIVO;
+let S={i:0,t:0,acc:0,speed:1,paused:false,packets:[],tray:0,flash:0,ev:0,back:0};
+const STEP=2.4;
+
+function send(a,b,c){S.packets.push({a:pt(a),b:pt(b),t0:S.t,dur:1.2,c})}
+function fire(e){
+  const a=agentOf(e.a); if(!a) return; e={...e,a:a.id};
+  S.ev++;
+  const map={write:['work',2.4],edit:['work',2],plan:['work',2],ok:['done',1.8],back:['error',2.2],load:['done',2],idle:['idle',0],misc:['work',1.2]};
+  const [st,dur]=map[e.k]||['work',1.2];
+  a.state=st; a.timer=dur; a.idle=st==='idle'?7:0;
+  a.task=(e.acc+(e.nota?' · '+e.nota:'')).slice(0,110);
+  if(e.k==='back'){S.back++; const prev=Object.keys(SIGUE).find(k=>SIGUE[k]===e.a&&k.startsWith('periodista')); if(prev) send(e.a,prev,'#f2c94c');}
+  else if(e.k==='load'){send(e.a,'tray','#22c55e'); S.tray=Math.min(4,S.tray+1); S.flash=1.6;}
+  else if(['write','edit','ok'].includes(e.k) && SIGUE[e.a]) send(e.a,SIGUE[e.a],a.shirt);
+  document.getElementById('clock').textContent=e.t.slice(8,10)+'/'+e.t.slice(5,7)+' '+e.t.slice(11);
+  document.getElementById('now').innerHTML=`<div class="h">${e.t.slice(11)} · ${a.name.toUpperCase()}</div>${esc(e.acc)}${e.nota?' — <b>'+esc(e.nota)+'</b>':''}${e.d?'<br><span style="color:#8b95a7;font-size:12px">'+esc(e.d)+'</span>':''}`;
+  const log=document.getElementById('log'); const d=document.createElement('div');
+  d.innerHTML=`<time>${e.t.slice(11)}</time><b>${esc(a.name)}:</b> ${esc(e.acc)}${e.nota?' — '+esc(e.nota):''}`;
+  log.prepend(d); while(log.children.length>60) log.lastChild.remove();
+  document.getElementById('sEv').textContent=S.ev; document.getElementById('sBack').textContent=S.back;
+  renderAgents();
+}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function step(dt){
+  S.t+=dt; S.acc+=dt;
+  if(S.acc>=STEP){S.acc=0; if(S.i<DATOS.eventos.length){fire(DATOS.eventos[S.i++])} else if(!VIVO){S.i=0; setTimeout(restart,4000)}}
+  AG.forEach(a=>{if(a.timer>0){a.timer-=dt; if(a.timer<=0&&a.state!=='idle'){a.state='idle'}} if(a.state==='idle')a.idle+=dt});
+  S.packets=S.packets.filter(p=>S.t-p.t0<p.dur); if(S.flash>0)S.flash-=dt;
+}
+function restart(){S={...S,i:0,acc:0,packets:[],tray:0,ev:0,back:0}; AG.forEach(a=>{a.state='idle';a.task='Sin movimientos todavía';a.idle=0}); document.getElementById('log').innerHTML=''; renderAgents()}
+
+const ICON={'!':['..#..','..#..','..#..','.....','..#..'],'z':['#####','...#.','..#..','.#...','#####'],'v':['.....','....#','...#.','#.#..','.#...']};
+function icon(ch,x,y,c){const m=ICON[ch];for(let r=0;r<5;r++)for(let k=0;k<5;k++)if(m[r][k]==='#')px(x+k,y+r,1,1,c)}
+const BUILD=[10,14,8,16,12,18,9,13,7,15,11,6];
+function room(t){
+  px(0,0,W,30,'#10141b');px(0,28,W,2,'#232a36');
+  for(let y=30;y<H;y+=8)for(let x=0;x<W;x+=8)px(x,y,8,8,((x+y)/8)%2?'#171c25':'#1a202a');
+  px(6,4,46,22,'#2a3140');px(8,6,42,18,'#0a1838');let bx=8;BUILD.forEach((h,i)=>{const w=3+(i%2);if(bx+w>50)return;px(bx,24-h,w,h,'#060b18');for(let yy=24-h+2;yy<23;yy+=3)if(Math.sin(i*7+yy+Math.floor(t/3))>.3)px(bx+1,yy,1,1,'#f6d77b');bx+=w});
+  px(28,9,1,15,'#e5e7eb');px(27,18,3,6,'#e5e7eb');
+  px(106,4,44,22,'#2a3140');px(108,6,40,18,S.flash>0&&Math.floor(t*6)%2?'#22c55e':'#0b1020');
+  if(!(S.flash>0)){if(Math.floor(t*1.5)%2)px(110,8,2,2,'#FF0336');px(110,12,22,5,'#111a2e');px(111,13,8,3,'#537CFC');px(108,19,40,4,'#0B42FF');for(let i=0;i<6;i++){const xx=148-((t*14+i*8)%42);if(xx>108&&xx<146)px(xx,20,4,1,'#fff')}px(108,19,6,4,'#FF0336')}
+  px(186,7,62,15,'#FF0336');px(186,21,62,1,'#a1001f');
+  [[2,212],[247,212]].forEach(([x,y],i)=>{px(x,y+6,7,6,'#7c4a2a');const s=Math.round(Math.sin(t*1.2+i)*.6);px(x+1+s,y,2,6,'#16a34a');px(x+3,y-2,2,8,'#22c55e');px(x+5-s,y+1,2,5,'#15803d')});
+  px(238,96,2,10,'#374151');px(248,96,2,10,'#374151');px(235,92,18,4,S.tray&&Math.floor(t*3)%2?'#ff4d6d':'#FF0336');
+  for(let i=0;i<S.tray;i++)px(237,91-i,14,1,i%2?'#e5e7eb':'#fff');
+}
+function agent(a,t){
+  const {x,y}=a,cx=x+18,bob=a.state==='done'?-Math.round(Math.abs(Math.sin(t*9))*2):0;
+  px(cx-6,y-18,12,12,'#262c38');px(cx-5,y-8+bob,10,8,a.shirt);
+  px(cx-4,y-15+bob,8,7,a.skin);px(cx-4,y-16+bob,8,3,a.hair);px(cx-4,y-14+bob,1,3,a.hair);px(cx+3,y-14+bob,1,3,a.hair);
+  if((t*.9+a.seed)%4<3.85){px(cx-2,y-12+bob,1,1,'#111');px(cx+1,y-12+bob,1,1,'#111')}
+  if(a.state==='work'){const f=Math.floor(t*9+a.seed)%2;px(cx-7,y-4-f,2,4,a.skin);px(cx+5,y-4-(1-f),2,4,a.skin)}
+  else if(a.state==='done'){px(cx-7,y-13+bob,2,5,a.skin);px(cx+5,y-13+bob,2,5,a.skin)}
+  else{px(cx-7,y-7,2,6,a.shirt);px(cx+5,y-7,2,6,a.shirt)}
+  px(x,y,36,10,'#5a3e28');px(x,y,36,2,'#7d5638');px(x+2,y+10,2,5,'#2d1f14');px(x+32,y+10,2,5,'#2d1f14');
+  px(x+24,y-9,11,8,'#1b1f27');const on=a.state==='work';px(x+25,y-8,9,6,on?'#0b1a3a':'#0d1117');
+  if(on)for(let i=0;i<3;i++){const w=2+((Math.floor(t*4)+i*3+a.seed*3)%6);px(x+26,y-7+i*2,Math.min(w,7),1,a.shirt)}
+  px(x+4,y-3,6,3,'#e5e7eb');
+  let ic=null,c='#111';if(a.state==='work')ic='dots';else if(a.state==='error'){ic='!';c='#FF0336'}else if(a.state==='done'){ic='v';c='#16a34a'}else if(a.idle>6)ic='z',c='#64748b';
+  if(ic){const bx=cx+4,by=y-28;px(bx,by,9,7,'#fff');px(bx+1,by+7,2,1,'#fff');if(ic==='dots'){const k=Math.floor(t*3)%4;for(let i=0;i<3;i++)if(i<k)px(bx+2+i*2,by+3,1,1,'#111')}else icon(ic,bx+2,by+1,c)}
+}
+function packets(){S.packets.forEach(p=>{const k=Math.min(1,(S.t-p.t0)/p.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const x=p.a.x+(p.b.x-p.a.x)*e,y=p.a.y+(p.b.y-p.a.y)*e-Math.sin(Math.PI*k)*14;px(x-2,y-2,5,6,'#fff');px(x-1,y,3,1,p.c);px(x-1,y+2,3,1,'#94a3b8')})}
+
+const stage=document.getElementById('stage');
+function tag(t,x,y,cls){const d=document.createElement('div');d.className='tag'+(cls?' '+cls:'');d.textContent=t;d.style.left=(x/W*100)+'%';d.style.top=(y/H*100)+'%';stage.appendChild(d)}
+AG.forEach(a=>tag(a.tag,a.x+18,a.y+15));tag('POSTA.',217,14.5,'sign');tag('BRIAN',244,106,'tray');
+
+const STL={idle:'Libre',work:'Trabajando',done:'Listo',error:'Devolvió',wait:'Espera'};
+document.getElementById('agents').innerHTML=AG.map(a=>`<div class="ag"><div class="sw" style="background:${a.shirt}"></div><div style="flex:1;min-width:0"><div class="n">${a.name}<span class="st idle" id="st-${a.id}">Libre</span></div><div class="k" id="k-${a.id}"></div></div></div>`).join('');
+function renderAgents(){AG.forEach(a=>{const s=document.getElementById('st-'+a.id);s.className='st '+a.state;s.textContent=STL[a.state];document.getElementById('k-'+a.id).textContent=a.task})}
+
+document.getElementById('sPub').textContent=DATOS.publicadas;
+const f=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+document.getElementById('rango').textContent='actividad real del '+f(DATOS.desde)+' al '+f(DATOS.hasta);
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});
+const pb=document.getElementById('pause');pb.onclick=()=>{S.paused=!S.paused;pb.textContent=S.paused?'Seguir':'Pausa';pb.classList.toggle('on',S.paused)};
+document.getElementById('restart').onclick=restart;
+
+// ---------- MODO EN VIVO: lee el registro real desde GitHub cada minuto ----------
+if(VIVO){
+  const REPO='briangimenez-cyber/redaccion-posta';
+  const qs=new URLSearchParams(location.search);
+  const token='publico';
+  const tipo=a=>{a=a.toLowerCase(); if(/devol|descart/.test(a))return'back'; if(/carg|carga-cms/.test(a))return'load'; if(/sin novedades|ronda sin/.test(a))return'idle'; if(/agenda/.test(a))return'plan'; if(/redact|escrib/.test(a))return'write'; if(/edit|corrig/.test(a))return'edit'; if(/verific|ok|aprob|revis|lectura|pluralidad|tono/.test(a))return'ok'; return'misc'};
+  const titulo=f=>{const m=(f||'').trim().split('/').pop().match(/^\d{4}-\d{2}-\d{2}_\d{4}_[a-z]+_(.+)\.md$/);return m?m[1].replace(/-/g,' ').replace(/^./,c=>c.toUpperCase()):''};
+  let ultimo='';
+  async function leer(){
+    if(!token){document.getElementById('now').innerHTML='<div class="h">CONFIGURAR</div>Abrí esta página con <b>?token=TU_TOKEN</b> al final de la dirección (token de GitHub de solo lectura para el repositorio redaccion-posta).';return}
+    try{
+      const r=await fetch(`actividad.log?t=${Date.now()}`,{cache:'no-store'});
+      if(!r.ok) throw new Error('GitHub respondió '+r.status);
+      const ev=(await r.text()).split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(p=>p.length>=3&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(p[0]))
+        .map(p=>({t:p[0],a:p[1],k:tipo(p[2]),acc:p[2].slice(0,60),nota:'',d:''})).sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
+      const nuevos= ultimo? ev.filter(e=>e.t>ultimo) : ev.slice(-30);
+      if(ev.length) ultimo=ev[ev.length-1].t;
+      DATOS.eventos.push(...nuevos);
+      document.getElementById('rango').textContent='EN VIVO · último movimiento '+(ultimo?ultimo.slice(8,10)+'/'+ultimo.slice(5,7)+' '+ultimo.slice(11):'—');
+    }catch(err){ document.getElementById('rango').textContent='sin conexión con el registro ('+err.message+')'; }
+  }
+  leer(); setInterval(leer,20000);
+}
+renderAgents();
+let last=performance.now();
+function loop(n){const dt=Math.min(.1,(n-last)/1000);last=n;if(!S.paused)step(dt*S.speed);room(S.t);AG.forEach(a=>agent(a,S.t));packets();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
